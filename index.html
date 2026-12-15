@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-mode="replay" data-nonce="">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One Bad Digit · Webnomous</title>
+  <link rel="stylesheet" href="desk.css">
+  <script defer src="events.js"></script>
+  <script defer src="desk.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="35" height="36" viewBox="0 0 35 36" aria-hidden="true">
+          <rect x="0" y="0" width="35" height="36" rx="9" fill="#dfff64"/>
+          <path d="M8 23V12h4M23 12h4v12h-4M14 16l4-3v11" stroke="#162019" stroke-width="2.6" fill="none"/>
+        </svg>
+        One Bad Digit
+      </div>
+      <span class="label" id="mode">Recorded run</span>
+      <button type="button" class="text" id="about">How it works</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>Turn on JavaScript to use the interactive review, or run relay.py.</noscript>
+    <section class="heading">
+      <div>
+        <div class="eyebrow" id="batch">Five fictional invoices</div>
+        <h1 id="headline">Which digit changed?</h1>
+      </div>
+      <div class="numbers">
+        <div><span>Checked</span><strong id="subtotal">Pending</strong></div>
+        <div><span>Batch total</span><strong id="total" class="warn">Withheld</strong></div>
+      </div>
+    </section>
+    <div class="desk">
+      <section class="paper" aria-label="Source print">
+        <div class="paperTop">
+          <b id="pageTitle">Page 3 of 5</b><span>3° tilt</span>
+          <button type="button" id="zoom" class="text">Full page</button>
+        </div>
+        <div class="window" id="window">
+          <div class="sheet">
+            <img id="page" alt="Fictional page 3" width="1224" height="1584">
+            <span class="cue"></span>
+          </div>
+          <div class="corner">
+            <span>Printed total</span>
+            <div class="lens"><img id="loupe" alt="" width="1224" height="1584"></div>
+          </div>
+        </div>
+        <nav id="pages" aria-label="Choose a page"></nav>
+      </section>
+      <section class="panel" aria-label="Review">
+        <div class="line"><span class="eyebrow" id="ref">DEMO-03</span><span class="badge" id="state">Waiting</span></div>
+        <h2 id="supplier">Lake Demo Print</h2>
+        <ol id="guide">
+          <li><b>Check the math</b>Recalculate each line and subtract the discount.</li>
+          <li><b>Reopen in a fresh worker</b>Verify the saved review against its receipt.</li>
+          <li><b>Read the print</b>Save a correction only if it balances.</li>
+        </ol>
+        <div id="analysis" hidden>
+          <table>
+            <thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Line</th></tr></thead>
+            <tbody id="items"></tbody>
+          </table>
+          <div class="compare">
+            <div><span>OCR read</span><strong id="ocr"></strong></div>
+            <div><span>From lines</span><strong id="calculated"></strong></div>
+            <div><span id="deltaLabel">Difference</span><strong id="delta"></strong></div>
+          </div>
+        </div>
+        <div class="action">
+          <p id="explain"></p>
+          <form id="job" autocomplete="off">
+            <label id="entry" hidden>
+              <span>Printed total</span><span class="input"><b>$</b><input id="amount" inputmode="decimal" required disabled maxlength="10" autocomplete="off" aria-label="Printed total in dollars" placeholder="0.00"></span>
+            </label>
+            <button id="next" class="primary" type="submit">Check five pages</button>
+          </form>
+          <p id="error" role="alert" hidden></p>
+        </div>
+      </section>
+    </div>
+    <section class="trace">
+      <div class="traceHead">
+        <h2 id="traceLabel">Archil disk</h2>
+        <button type="button" class="text" id="reset" hidden>Start over</button>
+      </div>
+      <div class="stages" aria-label="Checkpoints" id="steps"></div>
+      <details id="more" hidden>
+        <summary id="receipt">Inspect receipt</summary>
+        <div class="proof"><div>
+          <span>Receipt for the command line</span>
+          <code id="ticket"></code>
+        </div><div>
+          <span id="system"></span>
+          <span id="check"></span>
+        </div></div>
+        <p id="history"></p>
+      </details>
+    </section>
+    <footer><b>Webnomous</b><span id="foot">Five fictional pages. No payments.</span></footer>
+    <div class="sr" role="status" id="announce"></div>
+  </main>
+  <dialog id="info">
+    <form method="dialog"><button class="text" type="submit">Close</button></form>
+    <p class="eyebrow">About the experiment</p>
+    <h2>A human gets the last word.</h2>
+    <p>We tilted five fictional invoices by three degrees and ran Tesseract on Linux. On page three it read a 4 in place of a 1. Its word score was 89.78. That score is not a probability.</p>
+    <p>The first worker checks the saved OCR results in cents and stores its work. Another worker gets only the receipt, loads the checkpoint and repeats the math. If the checksum or totals disagree, the batch stays on hold.</p>
+    <p>Read the printed total and enter it yourself. The original reading stays in the checkpoint. A separate file holds the correction.</p>
+    <p id="scope"></p>
+    <p>This five-page example cannot catch every error. Two wrong values can still balance. No payment or customer system is connected.</p>
+  </dialog>
+</body>
+</html>
