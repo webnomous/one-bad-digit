@@ -1,9 +1,12 @@
 """Offline tests. No credentials, internet, or Archil usage required."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+import json
 from pathlib import Path
+import shlex
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import relay
 import worker
@@ -66,6 +69,28 @@ class PageChecks(unittest.TestCase):
                 relay.send({}, disk=name)
         with self.assertRaises(relay.ReviewError):
             relay.make_request("resume", "../bad.state")
+
+    def test_correction_selects_only_bundled_images(self):
+        receipt = "a" * 16 + "." + "b" * 64
+        for page, doc in enumerate(relay.fixtures(), 1):
+            req = relay.make_request("correct", receipt, page, "131.75")
+            self.assertEqual(doc["sha256"], req["image_sha256"])
+        for page in (0, 6, True, "3", 3.0, None):
+            with self.subTest(page=page), self.assertRaises(relay.ReviewError):
+                relay.make_request("correct", receipt, page, "131.75")
+
+    @patch("relay.invoke")
+    def test_disk_job_passes_one_json_argument(self, invoke):
+        req = relay.make_request("scan")
+        relay.send(req, disk="demo-1")
+        invoke.assert_called_once()
+        executable, noun, verb, disk, command = invoke.call_args.args[0]
+        self.assertEqual(("archil", "disk", "exec", "demo-1"), (executable, noun, verb, disk))
+        worker = (relay.HERE / "worker.py").read_text(encoding="utf8")
+        pipeline = shlex.split(command.split("\n", 2)[2])
+        self.assertEqual(["printf", "%s\\n"], pipeline[:2])
+        self.assertEqual(req, json.loads(pipeline[2]))
+        self.assertEqual(["|", "python3", "-I", "-B", "-c", worker, "/tmp"], pipeline[3:])
 
 
 class Handoff(unittest.TestCase):

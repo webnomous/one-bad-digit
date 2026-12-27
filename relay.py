@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
+PAGES = {n: HERE / f"page-{n:02d}.png" for n in range(1, 6)}
 SAMPLE_SHA = "c54bfa44a8c89b6127a76a2cc4c904c8f1d5a3bd99d584a49e92512ce56a78d1"
 DISK = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}")
 TICKET = re.compile(r"([a-f0-9]{16})\.([a-f0-9]{64})")
@@ -27,7 +28,7 @@ def fixtures():
         raise ReviewError("Unexpected OCR data. This demo only accepts its bundled sample.")
     docs = json.loads(raw)
     for n, doc in enumerate(docs, 1):
-        path = HERE / f"page-{n:02d}.png"
+        path = PAGES[n]
         if sha256(path.read_bytes()).hexdigest() != doc["sha256"]:
             raise ReviewError(f"Page {n} differs from the source print.")
     return docs
@@ -45,12 +46,12 @@ def make_request(action, receipt=None, page=None, amount=None):
         raise ReviewError("Use the full batch receipt from the scan.")
     req = {"action": action, "session": match[1], "proof": match[2]}
     if action == "correct":
-        if type(page) is not int or not 1 <= page <= 5:
+        if type(page) is not int or page not in PAGES:
             raise ReviewError("Choose a page from 1 through 5.")
         if type(amount) is not str or not re.fullmatch(r"(0|[1-9][0-9]{0,6})\.[0-9]{2}", amount):
             raise ReviewError("Type the printed number with exactly two decimal places.")
         # Only the image digest travels across the handoff. Never resend the OCR table.
-        path = HERE / f"page-{page:02d}.png"
+        path = PAGES[page]
         req.update(page=page, amount=amount, image_sha256=sha256(path.read_bytes()).hexdigest())
     return req
 
@@ -83,12 +84,12 @@ def send(req, disk=None, local=None):
             return invoke(args, folder=folder, data=data)
     if not DISK.fullmatch(disk):
         raise ReviewError("Use a simple disk name or ID.")
-    # One Archil disk exec per job. Python source is shell-quoted. A one-line JSON
-    # document on standard input is data, even if it contains shell characters.
+    # Non-streamed disk exec has no stdin. Pass JSON as one quoted argument to
+    # a fixed printf format and feed its output to the worker in the same job.
     source = (HERE / "worker.py").read_text(encoding="utf8")
     command = ("set -eu\ntest \"$PWD\" = /mnt/archil\n"
-               f"python3 -I -B -c {shlex.quote(source)} /tmp <<'OBD_REQUEST'\n"
-               f"{data}\nOBD_REQUEST\n")
+               f"printf '%s\\n' {shlex.quote(data)} | "
+               f"python3 -I -B -c {shlex.quote(source)} /tmp\n")
     return invoke(["archil", "disk", "exec", disk, command])
 
 
