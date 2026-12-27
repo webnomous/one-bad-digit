@@ -40,11 +40,17 @@ def ticket(event):
 
 def make_request(action, receipt=None, page=None, amount=None):
     if action == "scan":
-        return {"session": secrets.token_hex(8), "action": action, "captures": fixtures()}
-    match = TICKET.fullmatch(receipt or "")
+        return {"session": secrets.token_hex(8), "action": "scan", "captures": fixtures()}
+    match = TICKET.fullmatch(receipt) if isinstance(receipt, str) else None
     if not match or action not in ("correct", "resume"):
         raise ReviewError("Use the full batch receipt from the scan.")
-    req = {"action": action, "session": match[1], "proof": match[2]}
+    # Rebuild the wire record from typed values. The receipt fields have fixed
+    # widths, including any leading zeroes. No free-form command input is needed.
+    req = {
+        "action": "correct" if action == "correct" else "resume",
+        "session": f"{int(match[1], 16):016x}",
+        "proof": f"{int(match[2], 16):064x}",
+    }
     if action == "correct":
         if type(page) is not int or page not in PAGES:
             raise ReviewError("Choose a page from 1 through 5.")
@@ -52,7 +58,9 @@ def make_request(action, receipt=None, page=None, amount=None):
             raise ReviewError("Type the printed number with exactly two decimal places.")
         # Only the image digest travels across the handoff. Never resend the OCR table.
         path = PAGES[page]
-        req.update(page=page, amount=amount, image_sha256=sha256(path.read_bytes()).hexdigest())
+        dollars, cents = map(int, amount.split("."))
+        req.update(page=int(page), amount=f"{dollars}.{cents:02d}",
+                   image_sha256=sha256(path.read_bytes()).hexdigest())
     return req
 
 

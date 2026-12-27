@@ -70,6 +70,17 @@ class PageChecks(unittest.TestCase):
         with self.assertRaises(relay.ReviewError):
             relay.make_request("resume", "../bad.state")
 
+    def test_wire_fields_preserve_leading_zeroes_and_exact_cents(self):
+        receipt = "0000000000000001." + "0" * 62 + "0a"
+        for amount in ("0.00", "2.01", "9999999.90"):
+            req = relay.make_request("correct", receipt, 3, amount)
+            self.assertEqual(relay.ticket(req), receipt)
+            self.assertEqual(req["amount"], amount)
+            self.assertEqual(req["action"], "correct")
+        self.assertEqual(relay.ticket(relay.make_request("resume", receipt)), receipt)
+        with self.assertRaises(relay.ReviewError):
+            relay.make_request("resume", 3)
+
     def test_correction_selects_only_bundled_images(self):
         receipt = "a" * 16 + "." + "b" * 64
         for page, doc in enumerate(relay.fixtures(), 1):
